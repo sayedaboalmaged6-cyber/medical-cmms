@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Medical CMMS Cloud | منصة إدارة المستشفيات والصيانة الوقائية</title>
+  <meta name="description" content="النسخة السحابية متعددة المستشفيات لنظام إدارة صيانة الأجهزة الطبية مع لوحة تحكم Super Admin واستيراد Excel/CSV." />
+  <style>
+    :root {
+      --bg: #f1f5f8;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #52637a;
+      --border: #d9e2ec;
+      --primary: #0f766e;
+      --primary-hover: #0d5e58;
+      --soft: #e6f2f1;
+      --ok: #047857;
+      --ok-bg: #d1fae5;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --err: #b91c1c;
+      --err-bg: #fee2e2;
+      --slate: #1e293b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg); color: var(--ink); line-height: 1.5;
+    }
+    .hidden { display: none !important; }
+    .container { max-width: 1220px; margin: 0 auto; padding: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    .mode-banner {
+      background: #0f172a; color: #e2e8f0; font-size: 12px; padding: 7px 14px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .mode-banner strong { color: #5eead4; }
+    .preview-banner {
+      background: #fef3c7; color: #78350f; border-bottom: 1px solid #fcd34d;
+      padding: 8px 14px; font-size: 12.5px; font-weight: 700;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    button, .btn {
+      font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+      padding: 9px 14px; border-radius: 10px; border: 1px solid var(--border);
+      background: #fff; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    button:hover, .btn:hover { background: #f1f5f9; }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-ok { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+    .btn-err { background: var(--err-bg); color: var(--err); border-color: transparent; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    input, select, textarea {
+      width: 100%; font-family: inherit; font-size: 13px; padding: 10px 12px;
+      border-radius: 10px; border: 1px solid var(--border); background: #fff; color: var(--ink);
+    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
+    label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+
+    /* Login Layout */
+    .login-wrap {
+      min-height: calc(100vh - 36px); display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .login-grid {
+      width: 100%; max-width: 920px; display: grid; grid-template-columns: 1fr 1.05fr; gap: 20px; align-items: stretch;
+    }
+    .login-hero {
+      background: linear-gradient(160deg, #0f766e, #134e4a); color: #fff;
+      border-radius: 20px; padding: 32px; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .login-hero h1 { font-size: 25px; margin: 14px 0 10px; line-height: 1.35; }
+    .login-hero ul { padding-right: 18px; font-size: 13.5px; color: #ccfbf1; margin: 14px 0; }
+    .login-hero li { margin-bottom: 7px; }
+    .login-card { padding: 28px; border-radius: 20px; display: flex; flex-direction: column; gap: 14px; }
+    .demo-accounts { border-top: 1px solid var(--border); padding-top: 12px; display: grid; gap: 8px; }
+    .demo-btn {
+      width: 100%; justify-content: space-between; text-align: right; padding: 10px 12px;
+      background: #f8fafc; font-weight: 600; font-size: 12.5px;
+    }
+    .demo-btn small { color: var(--muted); font-weight: 400; }
+
+    /* Dashboard */
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 42px; height: 42px; border-radius: 11px; background: var(--primary); color: #fff;
+      display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; flex-shrink: 0;
+    }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 26px; font-weight: 800; margin: 3px 0; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 11.5px; color: var(--muted); }
+    .tabs { display: flex; gap: 6px; overflow-x: auto; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+    .tab-btn {
+      border: none; border-bottom: 2px solid transparent; border-radius: 10px 10px 0 0;
+      background: transparent; color: var(--muted); white-space: nowrap; padding: 10px 15px;
+    }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); background: var(--card); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { background: #eef4f6; color: var(--muted); font-size: 12px; text-align: right; padding: 10px 12px; white-space: nowrap; }
+    td { padding: 11px 12px; border-top: 1px solid var(--border); vertical-align: middle; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+    .b-ok { background: var(--ok-bg); color: var(--ok); }
+    .b-warn { background: var(--warn-bg); color: var(--warn); }
+    .b-err { background: var(--err-bg); color: var(--err); }
+    .b-soft { background: var(--soft); color: #134e4a; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; direction: ltr; display: inline-block; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+    .alert-warn { background: var(--warn-bg); color: #78350f; border: 1px solid #fcd34d; border-radius: 12px; padding: 10px 14px; font-size: 13px; margin-bottom: 12px; }
+
+    /* Lock Screen */
+    .lock-card { max-width: 520px; margin: 60px auto; text-align: center; padding: 32px; border-radius: 20px; }
+
+    /* Modals & Toast */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(15,23,42,.52); backdrop-filter: blur(2px);
+      display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 60;
+    }
+    .modal { background: #fff; border-radius: 16px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; padding: 20px; border: 1px solid var(--border); }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .span-2 { grid-column: span 2; }
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 13px; font-weight: 600; z-index: 90;
+    }
+    @media (max-width: 820px) {
+      .login-grid, .grid-2, .form-grid { grid-template-columns: 1fr; }
+      .kpis { grid-template-columns: repeat(2, 1fr); }
+      .span-2 { grid-column: span 1; }
+    }
+    @media print {
+      body { background: #fff; }
+      .no-print { display: none !important; }
+      .card { border: 1px solid #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Architecture Transparency Banner -->
+  <div class="mode-banner no-print">
+    <div>
+      <strong id="mode-badge">وضع التجربة التفاعلي (Cloud Demo Mode)</strong> —
+      <span id="mode-desc">كل الصلاحيات وقفل الاشتراكات واستيراد CSV شغالة محليًا للتجربة، وجاهزة للربط الفعلي بـ Supabase عبر <code>config.js</code>.</span>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <a href="../" style="color:#ccfbf1;text-decoration:none;">الديمو السريع</a>
+      <span>|</span>
+      <a href="../proposal/" style="color:#ccfbf1;text-decoration:none;">عرض السعر PDF</a>
+    </div>
+  </div>
+
+  <!-- Impersonation banner for Super Admin preview -->
+  <div id="preview-banner" class="preview-banner hidden no-print">
+    <span>أنت الآن تعاين حساب: <strong id="preview-org-name"></strong> بصفتك Super Admin</span>
+    <button class="btn-sm" onclick="exitPreview()">العودة للوحة السوبر أدمن</button>
+  </div>
+
+  <!-- VIEW 1: LOGIN -->
+  <section id="view-login" class="login-wrap">
+    <div class="login-grid">
+      <div class="login-hero">
+        <div>
+          <span class="badge" style="background:rgba(255,255,255,.16);color:#fff;">SaaS Multi-Tenant • Egypt Ready</span>
+          <h1>منصة إدارة صيانة الأجهزة الطبية السحابية</h1>
+          <p style="font-size:14px;color:#e6fffa;margin:0;">نظام واحد تتحكم منه في كل المستشفيات المشتركة معك، بعزل تام للبيانات ومفتاح إيقاف/تفعيل لكل اشتراك.</p>
+          <ul>
+            <li>لوحة تحكم سرية لك (Super Admin) لمتابعة الاشتراكات والدخل الشهري.</li>
+            <li>قفل تلقائي (Kill Switch) عند انتهاء الاشتراك أو التأخر في السداد.</li>
+            <li>صلاحيات منفصلة لمدير المستشفى ومهندس الصيانة.</li>
+            <li>استيراد 50–100 جهاز دفعة واحدة من ملف Excel/CSV.</li>
+          </ul>
+        </div>
+        <div style="font-size:12px;color:#99f6e4;">إعداد: م. سيد أبوالمجد — مهندس أجهزة طبية • 01066093175</div>
+      </div>
+
+      <div class="card login-card">
+        <div>
+          <h2 style="margin:0;font-size:20px;">تسجيل الدخول</h2>
+          <p style="margin:4px 0 0;font-size:12.5px;color:var(--muted);">أدخل البريد الإلكتروني وكلمة المرور أو جرّب الحسابات التجريبية بالأسفل:</p>
+        </div>
+        <form onsubmit="handleLogin(event)" class="stack">
+          <div><label>البريد الإلكتروني</label><input id="li-email" type="email" required placeholder="name@hospital.com" /></div>
+          <div><label>كلمة المرور</label><input id="li-pass" type="password" required placeholder="••••••••" /></div>
+          <div id="li-error" class="hidden" style="background:var(--err-bg);color:var(--err);padding:8px 12px;border-radius:10px;font-size:12.5px;font-weight:600;"></div>
+          <button type="submit" class="btn-primary" style="width:100%;">دخول للنظام</button>
+        </form>
+
+        <div class="demo-accounts">
+          <div style="font-size:12px;font-weight:700;color:var(--muted);">دخول سريع للتجربة (حسابات ديمو):</div>
+          <button type="button" class="demo-btn" onclick="quickLogin('admin@sayed-biomed.eg', 'admin123')">
+            <span><strong>م. سيد أبوالمجد</strong> — لوحة السوبر أدمن</span>
+            <span class="badge b-soft">Super Admin</span>
+          </button>
+          <button type="button" class="demo-btn" onclick="quickLogin('manager@nile-hosp.eg', '123456')">
+            <span><strong>مستشفى النيل التخصصي</strong> — مدير المستشفى</span>
+            <span class="badge b-ok">50 جهاز • نشط</span>
+          </button>
+          <button type="button" class="demo-btn" onclick="quickLogin('tech@nile-hosp.eg', '123456')">
+            <span><strong>م. كريم حسن</strong> — مهندس صيانة (محدود الصلاحيات)</span>
+            <span class="badge b-warn">Technician</span>
+          </button>
+          <button type="button" class="demo-btn" onclick="quickLogin('manager@amal-rad.eg', '123456')">
+            <span><strong>مركز الأمل للأشعة</strong> — مثال اشتراك موقوف</span>
+            <span class="badge b-err">Kill Switch</span>
+          </button>
+          <button type="button" class="btn-sm" style="margin-top:4px;color:var(--muted);" onclick="resetAllDemo()">إعادة تعيين بيانات التجربة</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: SUPER ADMIN -->
+  <section id="view-super" class="container hidden no-print">
+    <header class="card topbar">
+      <div class="brand">
+        <div class="logo">S</div>
+        <div>
+          <h1 style="margin:0;font-size:18px;">لوحة تحكم المالك — Super Admin</h1>
+          <div style="font-size:12px;color:var(--muted);">مرحبًا <strong id="sa-name"></strong> • تحكم كامل في المستشفيات والاشتراكات</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn-primary" onclick="openNewOrgModal()">+ إضافة مستشفى جديدة</button>
+        <button onclick="logout()">تسجيل خروج</button>
+      </div>
+    </header>
+
+    <div id="sa-kpis" class="kpis"></div>
+
+    <div class="card">
+      <div class="toolbar">
+        <div>
+          <strong>المستشفيات والمراكز الطبية المشتركة</strong>
+          <div style="font-size:12px;color:var(--muted);">اضغط «إيقاف الحساب» لاختبار قفل الاشتراك فورًا (Kill Switch).</div>
+        </div>
+        <button class="btn-sm" onclick="resetAllDemo()">استعادة الديمو</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>المنشأة الطبية</th>
+              <th>الباقة والحد</th>
+              <th>الأجهزة</th>
+              <th>الاشتراك الشهري</th>
+              <th>انتهاء الصلاحية</th>
+              <th>الحالة</th>
+              <th>تحكم فوري</th>
+            </tr>
+          </thead>
+          <tbody id="sa-orgs-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: LOCKED / SUSPENDED SUBSCRIPTION -->
+  <section id="view-locked" class="container hidden">
+    <div class="card lock-card stack">
+      <div style="font-size:42px;">🔒</div>
+      <h1 id="lock-title" style="margin:0;font-size:22px;color:var(--err);">الاشتراك موقوف أو منتهي الصلاحية</h1>
+      <p id="lock-desc" style="color:var(--muted);font-size:14px;margin:0;"></p>
+      <div style="background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:12px;font-size:13px;">
+        لإعادة التفعيل الفوري برجاء التواصل مع مدير النظام:<br>
+        <strong>م. سيد أبوالمجد — 01066093175</strong>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+        <a id="lock-wa" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary">تواصل للتجديد عبر واتساب</a>
+        <button onclick="logout()">العودة لتسجيل الدخول</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 4: HOSPITAL WORKSPACE -->
+  <section id="view-org" class="container hidden">
+    <header class="card topbar no-print">
+      <div class="brand">
+        <div class="logo">+</div>
+        <div>
+          <h1 id="org-title" style="margin:0;font-size:18px;"></h1>
+          <div style="font-size:12px;color:var(--muted);">
+            المستخدم: <strong id="org-user"></strong> • الصلاحية: <span id="org-role-badge" class="badge b-soft"></span>
+            • الاشتراك حتى: <strong id="org-exp" class="mono"></strong>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="btn-import-csv" class="btn-sm" onclick="openCsvModal()">استيراد Excel / CSV</button>
+        <button class="btn-sm btn-err" onclick="openTicketModal()">+ بلاغ عطل</button>
+        <button id="btn-add-dev" class="btn-primary btn-sm" onclick="openDeviceModal()">+ إضافة جهاز</button>
+        <button class="btn-sm" onclick="logout()">خروج</button>
+      </div>
+    </header>
+
+    <div id="org-exp-warn" class="alert-warn hidden no-print"></div>
+    <div id="org-kpis" class="kpis no-print"></div>
+
+    <nav class="tabs no-print">
+      <button class="tab-btn active" data-otab="devices" onclick="switchOrgTab('devices')">سجل الأجهزة</button>
+      <button class="tab-btn" data-otab="pm" onclick="switchOrgTab('pm')">الصيانة الوقائية</button>
+      <button class="tab-btn" data-otab="tickets" onclick="switchOrgTab('tickets')">تذاكر الأعطال</button>
+      <button id="tab-btn-users" class="tab-btn" data-otab="users" onclick="switchOrgTab('users')">المستخدمون</button>
+      <button class="tab-btn" data-otab="report" onclick="switchOrgTab('report')">التقرير PDF</button>
+    </nav>
+
+    <div id="otab-devices" class="no-print">
+      <div class="card toolbar">
+        <input id="dev-q" oninput="renderOrgDevices()" placeholder="ابحث باسم الجهاز، الموديل، السيريال، أو القسم..." style="max-width:340px;" />
+        <select id="dev-dept" onchange="renderOrgDevices()" style="width:auto;min-width:140px;"><option value="all">كل الأقسام</option></select>
+      </div>
+      <div class="card table-wrap" style="padding:0;">
+        <table>
+          <thead><tr><th>الجهاز والموديل</th><th>S/N</th><th>القسم</th><th>الصيانة القادمة</th><th>الحالة</th><th>إجراء</th></tr></thead>
+          <tbody id="org-devices-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="otab-pm" class="hidden no-print"><div id="org-pm-list" class="grid-2"></div></div>
+    <div id="otab-tickets" class="hidden no-print"><div id="org-tkt-list" class="stack"></div></div>
+
+    <div id="otab-users" class="hidden no-print">
+      <div class="card stack">
+        <div class="toolbar" style="margin:0;">
+          <strong>فريق العمل المصرح له بالدخول</strong>
+          <button class="btn-primary btn-sm" onclick="openNewUserModal()">+ إضافة فني صيانة</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>الاسم</th><th>البريد الإلكتروني</th><th>الصلاحية</th></tr></thead>
+            <tbody id="org-users-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="otab-report" class="hidden">
+      <div class="card toolbar no-print">
+        <strong>التقرير التنفيذي لحالة الأجهزة (GAHAR Ready)</strong>
+        <button class="btn-primary" onclick="window.print()">طباعة / حفظ PDF</button>
+      </div>
+      <article id="org-report-body" class="card stack"></article>
+    </div>
+  </section>
+
+  <!-- MODAL: Add Hospital (Super Admin) -->
+  <div id="modal-new-org" class="modal-bg hidden no-print" onclick="if(event.target===this) hide('modal-new-org')">
+    <form class="modal" onsubmit="createOrg(event)">
+      <div class="modal-head"><strong>إضافة مستشفى / مركز طبي جديد</strong><button type="button" class="btn-sm" onclick="hide('modal-new-org')">✕</button></div>
+      <div class="form-grid">
+        <div class="span-2"><label>اسم المستشفى / المركز *</label><input id="no-name" required placeholder="مثال: مستشفى السلام التخصصي" /></div>
+        <div><label>المدينة</label><input id="no-city" value="قنا" /></div>
+        <div><label>الباقة</label>
+          <select id="no-plan">
+            <option value="starter_25">باقة الانطلاق (25 جهاز)</option>
+            <option value="hospital_50" selected>باقة المستشفى (50 جهاز)</option>
+            <option value="annual_pro">الباقة السنوية (100 جهاز)</option>
+          </select>
+        </div>
+        <div><label>الاشتراك الشهري (ج.م)</label><input id="no-fee" type="number" min="0" value="1000" /></div>
+        <div><label>صالح لمدة (يوم)</label><input id="no-days" type="number" min="1" value="30" /></div>
+        <div><label>إيميل مدير المستشفى *</label><input id="no-email" type="email" required placeholder="admin@hospital.eg" /></div>
+        <div><label>كلمة مرور مؤقتة *</label><input id="no-pass" type="text" required value="123456" /></div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+        <button type="button" onclick="hide('modal-new-org')">إلغاء</button>
+        <button type="submit" class="btn-primary">إنشاء الحساب وتفعيله</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODAL: Add Device -->
+  <div id="modal-dev" class="modal-bg hidden no-print" onclick="if(event.target===this) hide('modal-dev')">
+    <form class="modal" onsubmit="saveDevice(event)">
+      <div class="modal-head"><strong>إضافة جهاز طبي جديد</strong><button type="button" class="btn-sm" onclick="hide('modal-dev')">✕</button></div>
+      <div class="form-grid">
+        <div class="span-2"><label>اسم الجهاز *</label><input id="d-name" required /></div>
+        <div><label>الماركة / الموديل *</label><input id="d-model" required /></div>
+        <div><label>S/N *</label><input id="d-serial" required /></div>
+        <div><label>القسم *</label><input id="d-dept" required placeholder="العناية المركزة ICU" /></div>
+        <div><label>المورد</label><input id="d-vendor" /></div>
+        <div><label>دورية الصيانة</label>
+          <select id="d-int"><option value="90">كل 90 يوم</option><option value="180" selected>كل 180 يوم</option><option value="365">كل 365 يوم</option></select>
+        </div>
+        <div><label>الصيانة القادمة *</label><input id="d-next" type="date" required /></div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+        <button type="button" onclick="hide('modal-dev')">إلغاء</button>
+        <button type="submit" class="btn-primary">حفظ الجهاز</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODAL: CSV Bulk Import -->
+  <div id="modal-csv" class="modal-bg hidden no-print" onclick="if(event.target===this) hide('modal-csv')">
+    <div class="modal stack">
+      <div class="modal-head" style="margin:0;"><strong>استيراد أجهزة من Excel / CSV</strong><button type="button" class="btn-sm" onclick="hide('modal-csv')">✕</button></div>
+      <p style="font-size:13px;color:var(--muted);margin:0;">
+        احفظ شيت الأجهزة بصيغة <strong>CSV UTF-8</strong> وارفعه هنا لإضافة 50 أو 100 جهاز خلال ثانية واحدة!
+      </p>
+      <a href="../devices-template.xlsx" download class="btn btn-sm" style="width:fit-content;">تحميل قالب Excel الرسمي (.xlsx)</a>
+      <div>
+        <label>اختر ملف CSV</label>
+        <input id="csv-file" type="file" accept=".csv,text/csv" onchange="previewCsv(event)" />
+      </div>
+      <div id="csv-status" style="font-size:12.5px;color:var(--muted);">الأعمدة المدعومة: <span class="mono">name,model,serial,dept,vendor,last_pm,interval,warranty,notes</span></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" onclick="hide('modal-csv')">إغلاق</button>
+        <button id="csv-confirm-btn" type="button" class="btn-primary hidden" onclick="commitCsvImport()">استيراد الأجهزة الآن ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Add Ticket -->
+  <div id="modal-tkt" class="modal-bg hidden no-print" onclick="if(event.target===this) hide('modal-tkt')">
+    <form class="modal" onsubmit="saveTicket(event)">
+      <div class="modal-head"><strong>تسجيل بلاغ عطل</strong><button type="button" class="btn-sm" onclick="hide('modal-tkt')">✕</button></div>
+      <div class="stack">
+        <div><label>الجهاز *</label><select id="tk-dev" required></select></div>
+        <div class="form-grid">
+          <div><label>الأولوية</label><select id="tk-prio"><option value="high">طارئ</option><option value="medium" selected>متوسط</option><option value="low">عادي</option></select></div>
+          <div><label>التكلفة المتوقعة (ج.م)</label><input id="tk-cost" type="number" min="0" value="0" /></div>
+        </div>
+        <div><label>وصف العطل *</label><textarea id="tk-desc" rows="3" required></textarea></div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+        <button type="button" onclick="hide('modal-tkt')">إلغاء</button>
+        <button type="submit" class="btn-primary">تسجيل</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODAL: Add Technician User -->
+  <div id="modal-user" class="modal-bg hidden no-print" onclick="if(event.target===this) hide('modal-user')">
+    <form class="modal" onsubmit="createTechUser(event)">
+      <div class="modal-head"><strong>إضافة حساب مهندس / فني صيانة</strong><button type="button" class="btn-sm" onclick="hide('modal-user')">✕</button></div>
+      <div class="stack">
+        <div><label>الاسم الكامل *</label><input id="nu-name" required /></div>
+        <div><label>البريد الإلكتروني *</label><input id="nu-email" type="email" required /></div>
+        <div><label>كلمة المرور *</label><input id="nu-pass" type="text" required value="123456" /></div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+        <button type="button" onclick="hide('modal-user')">إلغاء</button>
+        <button type="submit" class="btn-primary">إضافة المستخدم</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="config.js"></script>
+  <script>
+    const DB_KEY = 'sayed_cmms_cloud_demo_v1';
+    const addDays = (b, n) => { const d = new Date(b); d.setDate(d.getDate() + n); return d.toISOString().split('T')[0]; };
+    const daysTo = (s) => { const t = new Date(); t.setHours(0,0,0,0); return Math.round((new Date(s+'T00:00:00') - t) / 86400000); };
+    const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    const hide = (id) => document.getElementById(id).classList.add('hidden');
+    const show = (id) => document.getElementById(id).classList.remove('hidden');
+    const toast = (m) => { const e = document.getElementById('toast'); e.textContent = m; e.classList.remove('hidden'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.add('hidden'), 2600); };
+
+    const PLAN_META = {
+      starter_25: { label: 'انطلاق (25 جهاز)', max: 25 },
+      hospital_50: { label: 'مستشفى (50 جهاز)', max: 50 },
+      annual_pro: { label: 'سنوية (100 جهاز)', max: 100 }
+    };
+
+    function seedDB() {
+      const now = new Date();
+      return {
+        orgs: [
+          { id: 'org-nile', name: 'مستشفى النيل التخصصي', city: 'قنا', plan: 'hospital_50', maxDevices: 50, monthlyFee: 1000, isActive: true, expiresAt: addDays(now, 24) },
+          { id: 'org-amal', name: 'مركز الأمل للأشعة والتحاليل', city: 'نجع حمادي', plan: 'starter_25', maxDevices: 25, monthlyFee: 500, isActive: false, expiresAt: addDays(now, -3) },
+          { id: 'org-safwa', name: 'مستشفى الصفوة الجراحي', city: 'سوهاج', plan: 'annual_pro', maxDevices: 100, monthlyFee: 1850, isActive: true, expiresAt: addDays(now, 210) }
+        ],
+        users: [
+          { id: 'u-sa', orgId: null, name: 'م. سيد أبوالمجد', email: 'admin@sayed-biomed.eg', pass: 'admin123', role: 'super_admin' },
+          { id: 'u-nile-mgr', orgId: 'org-nile', name: 'د. طارق محمود', email: 'manager@nile-hosp.eg', pass: '123456', role: 'hospital_admin' },
+          { id: 'u-nile-tech', orgId: 'org-nile', name: 'م. كريم حسن', email: 'tech@nile-hosp.eg', pass: '123456', role: 'technician' },
+          { id: 'u-amal-mgr', orgId: 'org-amal', name: 'أ. هاني عبدالسلام', email: 'manager@amal-rad.eg', pass: '123456', role: 'hospital_admin' }
+        ],
+        devices: [
+          { id: 'd1', orgId: 'org-nile', name: 'جهاز سونار (Ultrasound)', model: 'GE Logiq P9', serial: 'GE-LP9-24011', dept: 'قسم الأشعة', vendor: 'Capital Engineering', interval: 180, lastPm: addDays(now,-172), nextPm: addDays(now,8) },
+          { id: 'd2', orgId: 'org-nile', name: 'جهاز تنفس صناعي (Ventilator)', model: 'Dräger Savina 300', serial: 'DRG-S300-8812', dept: 'العناية المركزة ICU', vendor: 'North Africa Medical', interval: 90, lastPm: addDays(now,-94), nextPm: addDays(now,-4) },
+          { id: 'd3', orgId: 'org-nile', name: 'مونيتور مريض (Patient Monitor)', model: 'Mindray iMEC12', serial: 'MND-IM12-7721', dept: 'العناية المركزة ICU', vendor: 'Capital Engineering', interval: 180, lastPm: addDays(now,-60), nextPm: addDays(now,120) },
+          { id: 'd4', orgId: 'org-nile', name: 'مضخة سرنجة (Syringe Pump)', model: 'B. Braun Perfusor', serial: 'BBR-PF-5503', dept: 'الطوارئ', vendor: 'Electro Medical', interval: 180, lastPm: addDays(now,-35), nextPm: addDays(now,145) },
+          { id: 'd5', orgId: 'org-nile', name: 'جهاز رسم قلب (ECG)', model: 'Fukuda FX-8322', serial: 'FKD-FX8-1029', dept: 'العيادات الخارجية', vendor: 'Electro Medical', interval: 180, lastPm: addDays(now,-22), nextPm: addDays(now,158) },
+          { id: 'd6', orgId: 'org-nile', name: 'جهاز صدمات (Defibrillator)', model: 'Zoll R Series', serial: 'ZOL-RS-3341', dept: 'الطوارئ', vendor: 'North Africa Medical', interval: 90, lastPm: addDays(now,-70), nextPm: addDays(now,20) },
+          { id: 'd7', orgId: 'org-amal', name: 'جهاز أشعة رقمية (DR X-Ray)', model: 'Shimadzu RadSpeed', serial: 'SHM-RS-1102', dept: 'الأشعة', vendor: 'North Africa Medical', interval: 365, lastPm: addDays(now,-200), nextPm: addDays(now,165) },
+          { id: 'd8', orgId: 'org-safwa', name: 'أوتوكلاف تعقيم', model: 'Melag Vacuklav 40', serial: 'MLG-40-9012', dept: 'التعقيم', vendor: 'Capital Engineering', interval: 180, lastPm: addDays(now,-30), nextPm: addDays(now,150) }
+        ],
+        tickets: [
+          { id: 'TKT-201', orgId: 'org-nile', deviceId: 'd3', priority: 'high', status: 'open', date: addDays(now,-1), desc: 'تقطع في قراءة SpO2 عند حركة المريض.', cost: 1200 },
+          { id: 'TKT-202', orgId: 'org-nile', deviceId: 'd2', priority: 'medium', status: 'in_progress', date: addDays(now,-3), desc: 'معايرة حساس O2 وتغيير فلتر الهواء.', cost: 1850 }
+        ]
+      };
+    }
+
+    let db = (() => { try { return JSON.parse(localStorage.getItem(DB_KEY)) || seedDB(); } catch { return seedDB(); } })();
+    let session = null; // { user, previewOrgId }
+    let activeOrgTab = 'devices';
+    let pendingCsvRows = [];
+
+    const saveDB = () => { try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch {} };
+
+    function isSupabaseConfigured() {
+      const c = window.CMMS_CONFIG || {};
+      return Boolean(c.SUPABASE_URL && c.SUPABASE_ANON_KEY);
+    }
+
+    if (isSupabaseConfigured()) {
+      document.getElementById('mode-badge').textContent = 'متصل بالسحابة (Supabase)';
+      document.getElementById('mode-desc').textContent = 'تم اكتشاف إعدادات Supabase في config.js — أضف ربط SDK أو راجع CLOUD_SETUP_AR.md.';
+    }
+
+    function showView(name) {
+      ['view-login', 'view-super', 'view-locked', 'view-org'].forEach(v => document.getElementById(v).classList.toggle('hidden', v !== name));
+    }
+
+    function quickLogin(email, pass) {
+      document.getElementById('li-email').value = email;
+      document.getElementById('li-pass').value = pass;
+      doLogin(email, pass);
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      doLogin(document.getElementById('li-email').value.trim().toLowerCase(), document.getElementById('li-pass').value);
+    }
+
+    function doLogin(email, pass) {
+      const err = document.getElementById('li-error');
+      const u = db.users.find(x => x.email.toLowerCase() === email && x.pass === pass);
+      if (!u) {
+        err.textContent = 'بيانات الدخول غير صحيحة. جرّب أحد الحسابات التجريبية بالأسفل.';
+        err.classList.remove('hidden');
+        return;
+      }
+      err.classList.add('hidden');
+      session = { user: u, previewOrgId: null };
+      routeSession();
+    }
+
+    function logout() {
+      session = null;
+      hide('preview-banner');
+      showView('view-login');
+    }
+
+    function resetAllDemo() {
+      db = seedDB(); saveDB();
+      if (session && session.user.role === 'super_admin') renderSuperAdmin();
+      toast('تمت إعادة تعيين جميع المستشفيات والبيانات التجريبية ✓');
+    }
+
+    function orgIsAccessible(org) {
+      return org && org.isActive && daysTo(org.expiresAt) >= 0;
+    }
+
+    function routeSession() {
+      if (!session) return showView('view-login');
+      if (session.user.role === 'super_admin' && !session.previewOrgId) {
+        hide('preview-banner');
+        showView('view-super');
+        renderSuperAdmin();
+        return;
+      }
+      const targetOrgId = session.previewOrgId || session.user.orgId;
+      const org = db.orgs.find(o => o.id === targetOrgId);
+      if (!org) return logout();
+
+      if (session.previewOrgId) {
+        document.getElementById('preview-org-name').textContent = org.name;
+        show('preview-banner');
+      } else {
+        hide('preview-banner');
+      }
+
+      if (!orgIsAccessible(org) && !session.previewOrgId) {
+        const reason = !org.isActive
+          ? `تم إيقاف حساب «${org.name}» مؤقتًا بواسطة إدارة النظام.`
+          : `انتهت فترة اشتراك «${org.name}» بتاريخ ${org.expiresAt}.`;
+        document.getElementById('lock-desc').textContent = reason + ' بياناتكم محفوظة بأمان وسيتم إعادة فتح الحساب فور تجديد الاشتراك.';
+        const phone = (window.CMMS_CONFIG && window.CMMS_CONFIG.OWNER_PHONE) || '01066093175';
+        const waMsg = encodeURIComponent(`مرحبًا م. سيد، نرغب في تجديد اشتراك نظام CMMS لـ ${org.name}.`);
+        document.getElementById('lock-wa').href = `https://wa.me/20${phone.replace(/^0/, '')}?text=${waMsg}`;
+        showView('view-locked');
+        return;
+      }
+
+      showView('view-org');
+      renderOrgWorkspace(org);
+    }
+
+    /* ==================== SUPER ADMIN ==================== */
+    function renderSuperAdmin() {
+      document.getElementById('sa-name').textContent = session.user.name;
+      const totalOrgs = db.orgs.length;
+      const activeOrgs = db.orgs.filter(orgIsAccessible);
+      const suspendedCount = totalOrgs - activeOrgs.length;
+      const mrr = activeOrgs.reduce((s, o) => s + Number(o.monthlyFee || 0), 0);
+
+      document.getElementById('sa-kpis').innerHTML = [
+        ['إجمالي المستشفيات', totalOrgs, 'مسجلة على المنصة', 'var(--primary)'],
+        ['اشتراكات نشطة', activeOrgs.length, 'تعمل حاليًا', 'var(--ok)'],
+        ['موقوفة / منتهية', suspendedCount, 'مقفولة بـ Kill Switch', suspendedCount ? 'var(--err)' : 'var(--ok)'],
+        ['الدخل الشهري المتوقع', `${mrr.toLocaleString('en-US')} ج.م`, `${db.devices.length} جهاز إجمالًا`, 'var(--primary)']
+      ].map(([l,v,s,c]) => `<div class="card"><div class="kpi-label">${l}</div><div class="kpi-val" style="color:${c}">${v}</div><div class="kpi-sub">${s}</div></div>`).join('');
+
+      document.getElementById('sa-orgs-body').innerHTML = db.orgs.map(o => {
+        const devCount = db.devices.filter(d => d.orgId === o.id).length;
+        const days = daysTo(o.expiresAt);
+        const accessible = orgIsAccessible(o);
+        const badge = !o.isActive ? ['b-err', 'موقوف يدويًا'] : days < 0 ? ['b-err', 'منتهي'] : days <= 10 ? ['b-warn', `قرب الانتهاء (${days}ي)`] : ['b-ok', 'نشط'];
+        return `<tr>
+          <td><strong>${esc(o.name)}</strong><div style="font-size:11.5px;color:var(--muted);">${esc(o.city)}</div></td>
+          <td>${esc((PLAN_META[o.plan] || {}).label || o.plan)}</td>
+          <td class="mono"><strong>${devCount}</strong> / ${o.maxDevices}</td>
+          <td class="mono">${Number(o.monthlyFee || 0).toLocaleString('en-US')} ج.م</td>
+          <td class="mono">${esc(o.expiresAt)}</td>
+          <td><span class="badge ${badge[0]}">${badge[1]}</span></td>
+          <td style="white-space:nowrap;">
+            <button class="btn-sm ${o.isActive ? 'btn-err' : 'btn-ok'}" onclick="toggleOrg('${o.id}')">${o.isActive ? 'إيقاف الحساب' : 'تفعيل الحساب'}</button>
+            <button class="btn-sm" onclick="extendOrg('${o.id}', 30)">+30 يوم</button>
+            <button class="btn-sm" onclick="previewOrg('${o.id}')">معاينة</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function toggleOrg(id) {
+      const o = db.orgs.find(x => x.id === id);
+      if (!o) return;
+      o.isActive = !o.isActive;
+      saveDB(); renderSuperAdmin();
+      toast(o.isActive ? `تم تفعيل «${o.name}» ✓` : `تم إيقاف «${o.name}» فورًا 🔒`);
+    }
+    function extendOrg(id, days) {
+      const o = db.orgs.find(x => x.id === id);
+      if (!o) return;
+      const base = daysTo(o.expiresAt) > 0 ? new Date(o.expiresAt + 'T00:00:00') : new Date();
+      o.expiresAt = addDays(base, days);
+      o.isActive = true;
+      saveDB(); renderSuperAdmin();
+      toast(`تم تمديد اشتراك «${o.name}» +${days} يوم ✓`);
+    }
+    function previewOrg(id) { session.previewOrgId = id; activeOrgTab = 'devices'; routeSession(); }
+    function exitPreview() { session.previewOrgId = null; routeSession(); }
+    function openNewOrgModal() { show('modal-new-org'); }
+    function createOrg(e) {
+      e.preventDefault();
+      const plan = document.getElementById('no-plan').value;
+      const id = 'org-' + Date.now();
+      const name = document.getElementById('no-name').value.trim();
+      db.orgs.unshift({
+        id, name, city: document.getElementById('no-city').value.trim(),
+        plan, maxDevices: PLAN_META[plan].max,
+        monthlyFee: Number(document.getElementById('no-fee').value || 1000),
+        isActive: true, expiresAt: addDays(new Date(), Number(document.getElementById('no-days').value || 30))
+      });
+      db.users.push({
+        id: 'u-' + Date.now(), orgId: id, name: 'مدير ' + name,
+        email: document.getElementById('no-email').value.trim().toLowerCase(),
+        pass: document.getElementById('no-pass').value, role: 'hospital_admin'
+      });
+      e.target.reset(); hide('modal-new-org'); saveDB(); renderSuperAdmin();
+      toast(`تم إنشاء «${name}» وتفعيل حساب المدير ✓`);
+    }
+
+    /* ==================== HOSPITAL WORKSPACE ==================== */
+    function currentOrg() {
+      const id = session.previewOrgId || session.user.orgId;
+      return db.orgs.find(o => o.id === id);
+    }
+    function canAdminOrg() {
+      return session.user.role === 'super_admin' || session.user.role === 'hospital_admin';
+    }
+
+    function renderOrgWorkspace(org) {
+      const isAdmin = canAdminOrg();
+      document.getElementById('org-title').textContent = org.name;
+      document.getElementById('org-user').textContent = session.user.name;
+      document.getElementById('org-role-badge').textContent = session.user.role === 'technician' ? 'مهندس صيانة' : isAdmin ? 'إدارة المستشفى' : session.user.role;
+      document.getElementById('org-exp').textContent = org.expiresAt;
+
+      document.getElementById('btn-add-dev').classList.toggle('hidden', !isAdmin);
+      document.getElementById('btn-import-csv').classList.toggle('hidden', !isAdmin);
+      document.getElementById('tab-btn-users').classList.toggle('hidden', !isAdmin);
+
+      const daysLeft = daysTo(org.expiresAt);
+      const warn = document.getElementById('org-exp-warn');
+      if (daysLeft <= 10) {
+        warn.textContent = daysLeft < 0
+          ? `تنبيه (معاينة أدمن): انتهى اشتراك هذه المستشفى بتاريخ ${org.expiresAt}.`
+          : `تنبيه: متبقي ${daysLeft} يوم على انتهاء الاشتراك (${org.expiresAt}). يرجى التجديد لتجنب إيقاف الحساب.`;
+        warn.classList.remove('hidden');
+      } else {
+        warn.classList.add('hidden');
+      }
+
+      const devs = db.devices.filter(d => d.orgId === org.id);
+      const tkts = db.tickets.filter(t => t.orgId === org.id);
+      const openFaultDevs = new Set(tkts.filter(t => t.status === 'open').map(t => t.deviceId)).size;
+      const uptime = devs.length ? Math.round(((devs.length - openFaultDevs) / devs.length) * 100) : 100;
+      const pmSoon = devs.filter(d => daysTo(d.nextPm) <= 30).length;
+
+      document.getElementById('org-kpis').innerHTML = [
+        ['الأجهزة المسجلة', `${devs.length}/${org.maxDevices}`, 'سعة الباقة الحالية', 'var(--primary)'],
+        ['جاهزية التشغيل', `${uptime}%`, `${devs.length - openFaultDevs} جهاز جاهز`, 'var(--ok)'],
+        ['صيانة خلال 30 يوم', pmSoon, 'قادمة أو متأخرة', pmSoon ? 'var(--warn)' : 'var(--ok)'],
+        ['أعطال نشطة', tkts.filter(t=>t.status!=='resolved').length, 'مفتوحة / قيد الإصلاح', 'var(--err)']
+      ].map(([l,v,s,c]) => `<div class="card"><div class="kpi-label">${l}</div><div class="kpi-val" style="color:${c}">${v}</div><div class="kpi-sub">${s}</div></div>`).join('');
+
+      switchOrgTab(activeOrgTab);
+    }
+
+    function devBadge(orgId, d) {
+      if (db.tickets.some(t => t.orgId === orgId && t.deviceId === d.id && t.status !== 'resolved')) return ['b-err', 'عطل مفتوح'];
+      const diff = daysTo(d.nextPm);
+      if (diff < 0) return ['b-err', `متأخر ${Math.abs(diff)} يوم`];
+      if (diff <= 30) return ['b-warn', `خلال ${diff} يوم`];
+      return ['b-ok', 'يعمل بكفاءة'];
+    }
+
+    function switchOrgTab(t) {
+      activeOrgTab = t;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.otab === t));
+      ['devices','pm','tickets','users','report'].forEach(id => document.getElementById('otab-'+id).classList.toggle('hidden', id !== t));
+      if (t === 'devices') renderOrgDevices();
+      if (t === 'pm') renderOrgPM();
+      if (t === 'tickets') renderOrgTickets();
+      if (t === 'users') renderOrgUsers();
+      if (t === 'report') renderOrgReport();
+    }
+
+    function renderOrgDevices() {
+      const org = currentOrg();
+      const devs = db.devices.filter(d => d.orgId === org.id);
+      const deptSel = document.getElementById('dev-dept');
+      const cur = deptSel.value;
+      const depts = [...new Set(devs.map(d => d.dept))];
+      deptSel.innerHTML = `<option value="all">كل الأقسام</option>` + depts.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+      if (depts.includes(cur)) deptSel.value = cur;
+
+      const q = document.getElementById('dev-q').value.trim().toLowerCase();
+      const rows = devs.filter(d => (deptSel.value === 'all' || d.dept === deptSel.value) && (!q || `${d.name} ${d.model} ${d.serial} ${d.dept}`.toLowerCase().includes(q)));
+      const isAdmin = canAdminOrg();
+      document.getElementById('org-devices-body').innerHTML = rows.map(d => {
+        const b = devBadge(org.id, d);
+        return `<tr>
+          <td><strong>${esc(d.name)}</strong><div style="font-size:11.5px;color:var(--muted);">${esc(d.model)}</div></td>
+          <td><span class="mono">${esc(d.serial)}</span></td>
+          <td>${esc(d.dept)}</td>
+          <td class="mono">${esc(d.nextPm)}</td>
+          <td><span class="badge ${b[0]}">${b[1]}</span></td>
+          <td style="white-space:nowrap;">
+            <button class="btn-sm btn-ok" onclick="completePM('${d.id}')">صيانة ✓</button>
+            ${isAdmin ? `<button class="btn-sm btn-err" onclick="deleteDev('${d.id}')">حذف</button>` : ''}
+          </td>
+        </tr>`;
+      }).join('') || `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">لا توجد أجهزة مسجلة بعد — أضف جهازًا أو استورد من Excel/CSV.</td></tr>`;
+    }
+
+    function renderOrgPM() {
+      const org = currentOrg();
+      const list = db.devices.filter(d => d.orgId === org.id).map(d => ({ ...d, diff: daysTo(d.nextPm) })).sort((a,b) => a.diff - b.diff);
+      document.getElementById('org-pm-list').innerHTML = list.map(d => {
+        const b = d.diff < 0 ? ['b-err', `متأخر ${Math.abs(d.diff)} يوم`] : d.diff <= 30 ? ['b-warn', `متبقي ${d.diff} يوم`] : ['b-ok', `متبقي ${d.diff} يوم`];
+        return `<div class="card stack">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div><strong>${esc(d.name)}</strong><div style="font-size:12px;color:var(--muted);">${esc(d.model)} • ${esc(d.dept)}</div></div>
+            <span class="badge ${b[0]}">${b[1]}</span>
+          </div>
+          <div style="font-size:12.5px;color:var(--muted);">آخر صيانة: <strong class="mono">${esc(d.lastPm||'—')}</strong> • القادمة: <strong class="mono">${esc(d.nextPm)}</strong></div>
+          <button class="btn-primary btn-sm" onclick="completePM('${d.id}')">تسجيل إتمام الصيانة ✓</button>
+        </div>`;
+      }).join('') || `<div class="card" style="color:var(--muted);">لا توجد أجهزة.</div>`;
+    }
+
+    function renderOrgTickets() {
+      const org = currentOrg();
+      const list = db.tickets.filter(t => t.orgId === org.id);
+      document.getElementById('org-tkt-list').innerHTML = list.map(t => {
+        const d = db.devices.find(x => x.id === t.deviceId);
+        return `<div class="card stack">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;">
+            <div><span class="mono" style="color:var(--muted);">${esc(t.id)}</span> <strong>${esc(d?d.name:'جهاز')}</strong></div>
+            <select style="width:auto;" onchange="setTicketStatus('${t.id}', this.value)">
+              <option value="open" ${t.status==='open'?'selected':''}>مفتوح</option>
+              <option value="in_progress" ${t.status==='in_progress'?'selected':''}>قيد الإصلاح</option>
+              <option value="resolved" ${t.status==='resolved'?'selected':''}>تم الحل ✓</option>
+            </select>
+          </div>
+          <div style="font-size:13.5px;">${esc(t.desc)}</div>
+          <div style="font-size:12px;color:var(--muted);">التاريخ: ${esc(t.date)} • التكلفة: ${Number(t.cost||0).toLocaleString('en-US')} ج.م</div>
+        </div>`;
+      }).join('') || `<div class="card" style="text-align:center;color:var(--muted);">لا توجد أعطال مفتوحة.</div>`;
+    }
+
+    function renderOrgUsers() {
+      const org = currentOrg();
+      const users = db.users.filter(u => u.orgId === org.id);
+      document.getElementById('org-users-body').innerHTML = users.map(u => `<tr>
+        <td><strong>${esc(u.name)}</strong></td>
+        <td class="mono">${esc(u.email)}</td>
+        <td><span class="badge ${u.role==='hospital_admin'?'b-ok':'b-warn'}">${u.role==='hospital_admin'?'مدير المستشفى':'مهندس صيانة'}</span></td>
+      </tr>`).join('');
+    }
+
+    function renderOrgReport() {
+      const org = currentOrg();
+      const devs = db.devices.filter(d => d.orgId === org.id);
+      const cost = db.tickets.filter(t => t.orgId === org.id).reduce((s,t)=>s+Number(t.cost||0),0);
+      document.getElementById('org-report-body').innerHTML = `
+        <div style="display:flex;justify-content:space-between;border-bottom:2px solid var(--border);padding-bottom:10px;flex-wrap:wrap;gap:8px;">
+          <div>
+            <div style="font-size:12px;color:var(--muted);">تقرير الجرد والصيانة الوقائية — GAHAR Ready</div>
+            <h2 style="margin:4px 0;">${esc(org.name)}</h2>
+          </div>
+          <div style="font-size:12.5px;color:var(--muted);">التاريخ: <strong class="mono">${new Date().toISOString().split('T')[0]}</strong></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>الجهاز</th><th>الموديل</th><th>S/N</th><th>القسم</th><th>الصيانة القادمة</th><th>الحالة</th></tr></thead>
+            <tbody>${devs.map(d => { const b = devBadge(org.id, d); return `<tr><td>${esc(d.name)}</td><td>${esc(d.model)}</td><td class="mono">${esc(d.serial)}</td><td>${esc(d.dept)}</td><td class="mono">${esc(d.nextPm)}</td><td>${b[1]}</td></tr>`; }).join('')}</tbody>
+          </table>
+        </div>
+        <div style="font-size:13px;">إجمالي تكاليف الأعطال والإصلاحات: <strong>${cost.toLocaleString('en-US')} ج.م</strong></div>
+      `;
+    }
+
+    function completePM(id) {
+      const d = db.devices.find(x => x.id === id); if (!d) return;
+      d.lastPm = new Date().toISOString().split('T')[0];
+      d.nextPm = addDays(new Date(), Number(d.interval || 180));
+      saveDB(); renderOrgWorkspace(currentOrg());
+      toast('تم تسجيل الصيانة وتجديد الموعد ✓');
+    }
+    function deleteDev(id) {
+      db.devices = db.devices.filter(x => x.id !== id);
+      db.tickets = db.tickets.filter(t => t.deviceId !== id);
+      saveDB(); renderOrgWorkspace(currentOrg()); toast('تم حذف الجهاز');
+    }
+    function openDeviceModal() { document.getElementById('d-next').value = addDays(new Date(), 180); show('modal-dev'); }
+    function saveDevice(e) {
+      e.preventDefault();
+      const org = currentOrg();
+      const count = db.devices.filter(d => d.orgId === org.id).length;
+      if (count >= org.maxDevices) { toast(`تم الوصول للحد الأقصى للباقة (${org.maxDevices} جهاز)`); return; }
+      db.devices.unshift({
+        id: 'd-' + Date.now(), orgId: org.id,
+        name: document.getElementById('d-name').value.trim(),
+        model: document.getElementById('d-model').value.trim(),
+        serial: document.getElementById('d-serial').value.trim(),
+        dept: document.getElementById('d-dept').value.trim(),
+        vendor: document.getElementById('d-vendor').value.trim(),
+        interval: Number(document.getElementById('d-int').value),
+        lastPm: new Date().toISOString().split('T')[0],
+        nextPm: document.getElementById('d-next').value
+      });
+      e.target.reset(); hide('modal-dev'); saveDB(); renderOrgWorkspace(org);
+      toast('تم إضافة الجهاز ✓');
+    }
+    function openTicketModal() {
+      const org = currentOrg();
+      const devs = db.devices.filter(d => d.orgId === org.id);
+      document.getElementById('tk-dev').innerHTML = devs.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('');
+      show('modal-tkt');
+    }
+    function saveTicket(e) {
+      e.preventDefault();
+      const org = currentOrg();
+      db.tickets.unshift({
+        id: 'TKT-' + (210 + db.tickets.length), orgId: org.id,
+        deviceId: document.getElementById('tk-dev').value,
+        priority: document.getElementById('tk-prio').value,
+        status: 'open', date: new Date().toISOString().split('T')[0],
+        desc: document.getElementById('tk-desc').value.trim(),
+        cost: Number(document.getElementById('tk-cost').value || 0)
+      });
+      e.target.reset(); hide('modal-tkt'); saveDB(); activeOrgTab = 'tickets'; renderOrgWorkspace(org);
+      toast('تم تسجيل البلاغ ✓');
+    }
+    function setTicketStatus(id, s) {
+      const t = db.tickets.find(x => x.id === id);
+      if (t) { t.status = s; saveDB(); renderOrgWorkspace(currentOrg()); }
+    }
+    function openNewUserModal() { show('modal-user'); }
+    function createTechUser(e) {
+      e.preventDefault();
+      const org = currentOrg();
+      db.users.push({
+        id: 'u-' + Date.now(), orgId: org.id,
+        name: document.getElementById('nu-name').value.trim(),
+        email: document.getElementById('nu-email').value.trim().toLowerCase(),
+        pass: document.getElementById('nu-pass').value, role: 'technician'
+      });
+      e.target.reset(); hide('modal-user'); saveDB(); renderOrgUsers();
+      toast('تمت إضافة حساب مهندس الصيانة ✓');
+    }
+
+    /* ==================== CSV BULK IMPORT ==================== */
+    function openCsvModal() { pendingCsvRows = []; hide('csv-confirm-btn'); document.getElementById('csv-file').value = ''; show('modal-csv'); }
+    function parseCsvLine(line) {
+      const out = []; let cur = '', q = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') { q = !q; continue; }
+        if (ch === ',' && !q) { out.push(cur.trim()); cur = ''; continue; }
+        cur += ch;
+      }
+      out.push(cur.trim()); return out;
+    }
+    function previewCsv(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result || '').replace(/^\uFEFF/, '');
+        const lines = text.split(/\r?\n/).filter(l => l.trim());
+        if (lines.length < 2) { document.getElementById('csv-status').textContent = 'الملف فارغ أو لا يحتوي على صفوف بيانات.'; return; }
+        const header = parseCsvLine(lines[0]).map(h => h.toLowerCase());
+        const idx = (keys, fallback) => { const i = header.findIndex(h => keys.some(k => h.includes(k))); return i >= 0 ? i : fallback; };
+        const iName = idx(['name', 'اسم'], 0), iModel = idx(['model', 'موديل'], 1), iSerial = idx(['serial', 's/n', 'تسلسلي'], 2),
+              iDept = idx(['dept', 'قسم'], 3), iVendor = idx(['vendor', 'مورد'], 4), iLast = idx(['last', 'آخر'], 5),
+              iInt = idx(['interval', 'دورية'], 6);
+        pendingCsvRows = [];
+        for (let r = 1; r < lines.length; r++) {
+          const cols = parseCsvLine(lines[r]);
+          const name = cols[iName]; if (!name) continue;
+          const interval = Number(cols[iInt]) || 180;
+          const lastPm = /^\d{4}-\d{2}-\d{2}$/.test(cols[iLast] || '') ? cols[iLast] : new Date().toISOString().split('T')[0];
+          pendingCsvRows.push({
+            name, model: cols[iModel] || 'غير محدد', serial: cols[iSerial] || ('SN-' + Date.now() + r),
+            dept: cols[iDept] || 'عام', vendor: cols[iVendor] || '', lastPm, interval,
+            nextPm: addDays(lastPm, interval)
+          });
+        }
+        document.getElementById('csv-status').innerHTML = `تم قراءة <strong>${pendingCsvRows.length}</strong> جهاز جاهز للاستيراد.`;
+        if (pendingCsvRows.length) show('csv-confirm-btn');
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+    function commitCsvImport() {
+      const org = currentOrg();
+      let added = 0;
+      for (const row of pendingCsvRows) {
+        const curCount = db.devices.filter(d => d.orgId === org.id).length;
+        if (curCount >= org.maxDevices) break;
+        db.devices.unshift({ id: 'd-' + Date.now() + '-' + added, orgId: org.id, ...row });
+        added++;
+      }
+      saveDB(); hide('modal-csv'); activeOrgTab = 'devices'; renderOrgWorkspace(org);
+      toast(`تم استيراد ${added} جهاز بنجاح ✓`);
+    }
+  </script>
+</body>
+</html>
